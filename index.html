@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Universal To-Do List</title>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <style>
+    body { font-family: Arial; margin: 40px;}
+    #todoInput { width: 180px; }
+    .done { text-decoration: line-through; color: gray; }
+    li { cursor: pointer; }
+    .remove { color: red; margin-left: 10px; cursor: pointer;}
+  </style>
+</head>
+<body>
+  <h2>Universal To-Do List</h2>
+  <input id="todoInput" type="text" placeholder="Add a new task">
+  <button id="addBtn">Add</button>
+  <ul id="todoList"></ul>
+
+  <script>
+    // Replace with your Firebase config
+    const firebaseConfig = {
+  apiKey: "AIzaSyABB4qTd2eUbdPc4em7jutaa6HlKURjUms",
+  authDomain: "to-do-34035.firebaseapp.com",
+  projectId: "to-do-34035",
+  storageBucket: "to-do-34035.firebasestorage.app",
+  messagingSenderId: "1012417428233",
+  appId: "1:1012417428233:web:2e469a394556878e39b1d8",
+  measurementId: "G-D7ZB7HJMSD"
+};
+    firebase.initializeApp(firebaseConfig);
+    var db = firebase.database();
+
+    function renderTodo(key, todo) {
+      var li = $("<li>").text(todo.text);
+      if (todo.done) li.addClass("done");
+      li.attr("data-key", key);
+      li.append("<span class='remove'>[x]</span>");
+      $("#todoList").append(li);
+    }
+
+    function loadTodos() {
+      db.ref("todos").on("value", function(snapshot) {
+        $("#todoList").empty();
+        snapshot.forEach(function(child) {
+          renderTodo(child.key, child.val());
+        });
+      });
+    }
+
+    $(document).ready(function() {
+      loadTodos();
+
+      $("#addBtn").click(function() {
+        var task = $("#todoInput").val().trim();
+        if (task) {
+          db.ref("todos").push({ text: task, done: false });
+          $("#todoInput").val("");
+        }
+      });
+
+      $("#todoList").on("click", "li", function(e) {
+        if (!$(e.target).hasClass("remove")) {
+          var key = $(this).attr("data-key");
+          var newDone = !$(this).hasClass("done");
+          db.ref("todos/" + key).update({ done: newDone });
+        }
+      });
+
+      $("#todoList").on("click", ".remove", function(e) {
+        var key = $(this).parent().attr("data-key");
+        db.ref("todos/" + key).remove();
+        e.stopPropagation();
+      });
+
+      $("#todoInput").keypress(function(e){
+        if (e.which == 13) {
+          $("#addBtn").click();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
